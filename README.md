@@ -42,3 +42,13 @@ On NixOS, run the two CMake commands inside `nix-shell`, which provides Qt 6 and
 ```bash
 nix-shell --run 'cmake --preset linux && cmake --build --preset linux'
 ```
+
+### Windows build
+
+From WSL, with Qt for Windows and the MinGW toolchain installed under `C:\Qt` (see `CLAUDE.md` for the `aqt` commands):
+
+```bash
+./scripts/build-windows.sh
+```
+
+This produces a self-contained `builds/windows/` — `Slicraft.exe` with the Qt DLLs and plugins deployed next to it. Copy the folder to a Windows drive to run it; Windows will not execute binaries directly from the WSL share.

@@ -30,7 +30,18 @@ QT_QPA_PLATFORM=offscreen ./builds/linux/Slicraft   # drop the prefix under WSLg
 
 ### Windows target
 
-**Status: not working yet — `builds/windows` is empty and the `windows` preset is unverified.** It needs Qt for Windows on the host, which is not installed.
+Working. `./scripts/build-windows.sh` produces a deployed, self-contained `builds/windows/` (about 60 MB: `Slicraft.exe` plus the Qt DLLs and plugins). Verified running on Windows from `C:\slicraft-win`.
+
+Do not run `cmake --preset windows` by hand from WSL — it cannot work. The script exists because three separate limitations each make the build fail *silently*, with no diagnostic:
+
+- **MinGW cannot read sources over `\\wsl.localhost`.** Handed a UNC path, `g++` exits with no message at all, so the script stages the tree onto `C:` first. `cmd.exe` additionally refuses a UNC working directory outright.
+- **`g++.exe` launched straight from a WSL shell gets `argv[0]` of `/mnt/c/...`**, which breaks GCC's self-relocation: it cannot find `cc1plus` and reports `CreateProcess: No such file or directory`. Everything therefore runs inside `cmd.exe`.
+- **`cc1plus.exe` lives in `libexec/` while the DLLs it needs live in `bin/`.** Without the MinGW `bin` on `PATH` it exits with `0xC0000135` (`STATUS_DLL_NOT_FOUND`) and prints nothing — `g++` then just produces no object file.
+
+Two more things worth knowing:
+
+- **Windows refuses to execute anything from `\\wsl.localhost`** (`Access is denied`), so the package in `builds/windows/` cannot be launched in place; copy it to a Windows drive. This is also why it is a release artifact rather than something to double-click from the repo.
+- `windeployqt` runs with `--no-translations`. Qt's own `qtbase_*.qm` would only translate stock dialog buttons, and `main.cpp` never installs a translator for them; the app's own translations are embedded in the executable's resources, so the loose `.qm` files are pruned from the package.
 
 Cross-compiling from Nix was tried and abandoned. `pkgsCross.mingwW64.qt6.qtbase` does not even evaluate: `libGL` (`libglvnd`, Linux-only) sits in `propagatedBuildInputs` unconditionally, although Windows Qt uses WGL and never needs it. Filtering that out with an overlay just moves the failure one step on, to `python3`, which nixpkgs marks `broken` for Windows. `qtbase/default.nix` has `isMinGW` branches, so someone started this, but it is not finished and not covered by CI. Do not retry this without a lot of time.
 
@@ -38,27 +49,30 @@ The supported route is Qt's own MinGW build on the Windows host, driven over WSL
 
 ```bash
 # Qt 6.11.1 has NO official win64_mingw build; 6.10.0 is the newest that does.
-nix-shell -p aqtinstall --run 'aqt install-qt windows desktop 6.10.0 win64_mingw -m qttools -O /mnt/c/Qt'
-nix-shell -p aqtinstall --run 'aqt list-tool windows desktop'   # pick the matching tools_mingw*
-nix-shell -p aqtinstall --run 'aqt install-tool windows desktop tools_mingw1510 -O /mnt/c/Qt'
+nix-shell -p aqtinstall --run 'aqt install-qt windows desktop 6.10.0 win64_mingw -O /mnt/c/Qt'
+nix-shell -p aqtinstall --run 'aqt install-tool windows desktop tools_mingw1310 -O /mnt/c/Qt'
+nix-shell -p aqtinstall --run 'aqt install-tool windows desktop tools_cmake -O /mnt/c/Qt'
+nix-shell -p aqtinstall --run 'aqt install-tool windows desktop tools_ninja -O /mnt/c/Qt'
 ```
 
-The MinGW major version must match the one Qt was built against, so confirm against the Qt 6.10 changelog rather than assuming `tools_mingw1510`, and point `MINGW_ROOT` at whatever directory actually lands under `C:\Qt\Tools`. This also means the Windows binary is Qt 6.10.0 while the Linux one is 6.11.1.
+Notes on those four commands, each of which cost a wrong first attempt:
 
-Then, from **PowerShell** (`/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`):
+- **No `-m qttools`.** For 6.10.0 `qttools` is part of the base `win64_mingw` package and is not an installable module, so passing it fails the whole command with `The packages ['qttools'] were not found`. `lrelease.exe` and `Qt6LinguistTools` arrive either way.
+- **`tools_mingw1310`, not a newer one.** Qt 6.10 is built against MinGW-w64 13.1 (its supported-platforms table says so, and the `libstdc++-6.dll` it ships is dated May 2023, matching GCC 13.1.0). The MinGW major version has to match Qt's or the C++ ABI will not line up. Newer `tools_mingw1510` exists and belongs to Qt 6.12.
+- **`tools_cmake` and `tools_ninja` are needed too.** The build has to be driven by Windows-native CMake and Ninja; aqt installs only what is asked for, unlike the official Qt installer.
+- The Windows binary therefore runs Qt 6.10.0 while the Linux one is 6.11.1.
 
-```powershell
-$env:QT_WIN_ROOT = "C:\Qt\6.10.0\mingw_64"
-$env:MINGW_ROOT  = "C:\Qt\Tools\mingw1510_64"
-cd \\wsl.localhost\NixOS\home\progme\Projects\Slicraft
-cmake --preset windows ; cmake --build --preset windows
-& "$env:QT_WIN_ROOT\bin\windeployqt.exe" builds\windows\Slicraft.exe
+Extracting MinGW onto `/mnt/c` takes a while — roughly 45 MB/min through the 9P share, for about 1.5 GB.
+
+`aqt` extracts the toolchain with no execute bit on some files, which is why `ninja.exe` needed a `chmod +x` before WSL could launch it. `/mnt/c` is mounted with `metadata`, so `chmod` sticks.
+
+With those installed, the whole Windows build is one command from the repo root:
+
+```bash
+./scripts/build-windows.sh
 ```
 
-Two things to expect when this is first run:
-
-- **Use PowerShell, not `cmd.exe`.** `cmd` refuses a UNC working directory outright (`UNC paths are not supported. Defaulting to Windows directory.`); PowerShell handles `\\wsl.localhost\...` fine.
-- **Ninja and MinGW over the 9P share may still choke on the UNC path.** If they do, configure into a native Windows directory instead (`-B C:\slicraft-build`), run `windeployqt` there, and copy the deployed folder into `builds/windows/`. The preset's `binaryDir` assumes the UNC path works; that assumption is untested.
+Override `QT_WIN_ROOT`, `MINGW_ROOT`, `NINJA_DIR`, `CMAKE_DIR` or `STAGE_WIN` by environment if anything moves. Note that passing env vars to the Windows side needs `WSLENV` — plain `export` does not reach a Windows process, which is why the script bakes them into the generated `build.bat` instead.
 
 `windeployqt` is what makes the result self-contained — without it the `.exe` cannot start outside the Qt install, since the Qt DLLs and the `platforms/qwindows.dll` plugin have to sit next to it.
 
