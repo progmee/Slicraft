@@ -15,7 +15,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("Slicraft");
     QCoreApplication::setApplicationName("Slicraft");
 
-    a.setWindowIcon(QIcon(":/assets/icons/icon-256.png"));
+    a.setWindowIcon(QIcon(":/assets/icons/icon-32.ico"));
 
     // The stylesheet is a template, not a finished sheet: Window owns a Theme
     // that picks a palette, expands the tokens and applies the result.

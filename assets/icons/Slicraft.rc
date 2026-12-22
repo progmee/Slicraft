@@ -1,0 +1,7 @@
+// Windows resource script: gives the built .exe its own icon.
+//
+// QApplication::setWindowIcon only dresses the window and the taskbar button
+// at run time; what Explorer draws on the file itself comes from the icon
+// resource compiled into the binary, and the lowest-numbered ICON resource is
+// the one the shell picks. The path is relative to this file.
+IDI_ICON1 ICON "icon-32.ico"

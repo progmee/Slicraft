@@ -7,6 +7,13 @@ project(Slicraft LANGUAGES CXX)
 # the deploy scripts bundle that plugin.
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Concurrent Widgets Svg LinguistTools)
 
+# The .rc below compiles the application icon into the executable so the
+# Windows shell can draw it on the file. The project is otherwise C++ only, so
+# the RC language has to be switched on explicitly, and only where it exists.
+if(WIN32)
+    enable_language(RC)
+endif()
+
 qt_standard_project_setup()
 
 qt_add_resources(APP_RESOURCES assets/assets.qrc)
@@ -25,6 +32,10 @@ qt_add_executable(Slicraft
     include/theme.h
     src/theme.cpp
 )
+
+if(WIN32)
+    target_sources(Slicraft PRIVATE assets/icons/Slicraft.rc)
+endif()
 
 qt_add_translations(Slicraft
     TS_FILES

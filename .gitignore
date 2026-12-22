@@ -31,7 +31,10 @@ ui_*.h
 qrc_*.cpp
 Thumbs.db
 *.res
+# qmake generates *_resource.rc, hence the blanket rule - but the Windows icon
+# resource is hand-written source and has to survive it.
 *.rc
+!assets/icons/Slicraft.rc
 /.qmake.cache
 /.qmake.stash
 
