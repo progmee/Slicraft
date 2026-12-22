@@ -25,37 +25,16 @@ struct SLICConfig {
     unsigned int spacing;
 };
 
+// Float rather than int: the components are small (a and b sit roughly in
+// -128..127, l in 0..100) and truncating them to whole numbers threw away
+// most of the colour detail the distance function is supposed to weigh.
 struct LAB {
     LAB(int __r, int __g, int __b) { setFromRGB(__r, __g, __b); }
     LAB() : l(0), a(0), b(0) {}
 
-    void setFromRGB(int __r, int __g, int __b) {
-        double norm_r = static_cast<double>(__r) / 255;
-        double norm_g = static_cast<double>(__g) / 255;
-        double norm_b = static_cast<double>(__b) / 255;
+    void setFromRGB(int __r, int __g, int __b);
 
-        norm_r = (norm_r > 0.04045) ? pow((norm_r + 0.055)/1.055, 2.4) : norm_r / 12.92;
-        norm_g = (norm_g > 0.04045) ? pow((norm_g + 0.055)/1.055, 2.4) : norm_g / 12.92;
-        norm_b = (norm_b > 0.04045) ? pow((norm_b + 0.055)/1.055, 2.4) : norm_b / 12.92;
-
-        double x = (0.4124*norm_r + 0.3576*norm_g + 0.1805*norm_b) / 0.95047;
-        double y = (0.2126*norm_r + 0.7152*norm_g + 0.0722*norm_b) / 1.00000;
-        double z = (0.0193*norm_r + 0.1192*norm_g + 0.9505*norm_b) / 1.08883;
-
-        auto f = [](double t) {
-            return t > 0.008856 ? pow(t, 1.0/3.0) : (7.787*t + 16.0/116.0);
-        };
-
-        double fx = f(x);
-        double fy = f(y);
-        double fz = f(z);
-
-        l = 116 * fy - 16;
-        a = 500 * (fx - fy);
-        b = 200 * (fy - fz);
-    }
-
-    int l, a, b;
+    float l, a, b;
 };
 
 struct Center {
@@ -85,9 +64,9 @@ public:
     SLICOutput apply(const QImage& image);
 
 private:
-    std::vector<Center> initializeCenters(const std::vector<std::vector<LAB>>& pixels);
-    double distance(const Center& c1, const Center& c2);
-    std::vector<int> kMeans(const std::vector<std::vector<LAB>>& pixels, std::vector<Center> centers, unsigned int iterations = 1);
+    std::vector<Center> initializeCenters(const std::vector<LAB>& pixels, int width, int height);
+    std::vector<int> kMeans(const std::vector<LAB>& pixels, int width, int height,
+                            std::vector<Center>& centers, unsigned int iterations = 1);
 
     SLICConfig config;
 };
@@ -99,6 +78,13 @@ QImage drawBoundaries(const SLICOutput& output, const QImage& original, QRgb col
 // the two compose: fill first, then trace the boundaries over the result.
 QImage fillAverageColour(const SLICOutput& output, const QImage& original);
 
-void convertRGBtoLAB(const QImage& image, std::vector<std::vector<LAB>>& output);
+// Pixels are stored flat, indexed y * width + x, to match SLICOutput::labels
+// and to keep a row contiguous in memory.
+void convertRGBtoLAB(const QImage& image, std::vector<LAB>& output);
+
+// Number of cluster centers along one axis, given the seeding grid. Exposed
+// because the assignment step maps a pixel back to its candidate centers
+// through this same arithmetic.
+int centerGridCount(int extent, int spacing);
 
 #endif // SLIC_H

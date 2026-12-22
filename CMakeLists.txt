@@ -5,7 +5,7 @@ project(Slicraft LANGUAGES CXX)
 # QSS `image:` properties at .svg resources, which QImageReader can only decode
 # once the qsvg image-format plugin is present. Linking the module is what makes
 # the deploy scripts bundle that plugin.
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Svg LinguistTools)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Concurrent Widgets Svg LinguistTools)
 
 qt_standard_project_setup()
 
@@ -41,6 +41,7 @@ target_include_directories(Slicraft
 target_link_libraries(Slicraft
     PRIVATE
         Qt::Core
+        Qt::Concurrent
         Qt::Widgets
         Qt::Svg
 )
