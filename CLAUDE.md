@@ -28,6 +28,40 @@ QT_QPA_PLATFORM=offscreen ./builds/linux/Slicraft   # drop the prefix under WSLg
 
 `main.cpp` ignores the return value of `QFile::open` when loading the stylesheet, which is `[[nodiscard]]` in Qt 6.11 — the build emits one `-Wunused-result` warning for it. That is the only warning; the build is otherwise clean.
 
+### Windows target
+
+**Status: not working yet — `builds/windows` is empty and the `windows` preset is unverified.** It needs Qt for Windows on the host, which is not installed.
+
+Cross-compiling from Nix was tried and abandoned. `pkgsCross.mingwW64.qt6.qtbase` does not even evaluate: `libGL` (`libglvnd`, Linux-only) sits in `propagatedBuildInputs` unconditionally, although Windows Qt uses WGL and never needs it. Filtering that out with an overlay just moves the failure one step on, to `python3`, which nixpkgs marks `broken` for Windows. `qtbase/default.nix` has `isMinGW` branches, so someone started this, but it is not finished and not covered by CI. Do not retry this without a lot of time.
+
+The supported route is Qt's own MinGW build on the Windows host, driven over WSL interop. Install it from WSL — no Qt account and no Python on the Windows side needed:
+
+```bash
+# Qt 6.11.1 has NO official win64_mingw build; 6.10.0 is the newest that does.
+nix-shell -p aqtinstall --run 'aqt install-qt windows desktop 6.10.0 win64_mingw -m qttools -O /mnt/c/Qt'
+nix-shell -p aqtinstall --run 'aqt list-tool windows desktop'   # pick the matching tools_mingw*
+nix-shell -p aqtinstall --run 'aqt install-tool windows desktop tools_mingw1510 -O /mnt/c/Qt'
+```
+
+The MinGW major version must match the one Qt was built against, so confirm against the Qt 6.10 changelog rather than assuming `tools_mingw1510`, and point `MINGW_ROOT` at whatever directory actually lands under `C:\Qt\Tools`. This also means the Windows binary is Qt 6.10.0 while the Linux one is 6.11.1.
+
+Then, from **PowerShell** (`/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`):
+
+```powershell
+$env:QT_WIN_ROOT = "C:\Qt\6.10.0\mingw_64"
+$env:MINGW_ROOT  = "C:\Qt\Tools\mingw1510_64"
+cd \\wsl.localhost\NixOS\home\progme\Projects\Slicraft
+cmake --preset windows ; cmake --build --preset windows
+& "$env:QT_WIN_ROOT\bin\windeployqt.exe" builds\windows\Slicraft.exe
+```
+
+Two things to expect when this is first run:
+
+- **Use PowerShell, not `cmd.exe`.** `cmd` refuses a UNC working directory outright (`UNC paths are not supported. Defaulting to Windows directory.`); PowerShell handles `\\wsl.localhost\...` fine.
+- **Ninja and MinGW over the 9P share may still choke on the UNC path.** If they do, configure into a native Windows directory instead (`-B C:\slicraft-build`), run `windeployqt` there, and copy the deployed folder into `builds/windows/`. The preset's `binaryDir` assumes the UNC path works; that assumption is untested.
+
+`windeployqt` is what makes the result self-contained — without it the `.exe` cannot start outside the Qt install, since the Qt DLLs and the `platforms/qwindows.dll` plugin have to sit next to it.
+
 Generated files that are gitignored and only exist after a build: `ui_window.h` (from `src/window.ui`), `qrc_*.cpp`, `moc_*.cpp`, and the `.qm` translation binaries. Do not hand-edit them; edit `src/window.ui` in Qt Designer or as XML instead.
 
 ## Architecture

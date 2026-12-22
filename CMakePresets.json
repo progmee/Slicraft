@@ -15,12 +15,29 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "windows",
+      "displayName": "Windows (Qt for Windows, MinGW)",
+      "description": "Run with the Windows cmake.exe from PowerShell. Needs QT_WIN_ROOT and MINGW_ROOT set; see CLAUDE.md.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/builds/windows",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "$env{QT_WIN_ROOT}",
+        "CMAKE_C_COMPILER": "$env{MINGW_ROOT}/bin/gcc.exe",
+        "CMAKE_CXX_COMPILER": "$env{MINGW_ROOT}/bin/g++.exe"
+      }
     }
   ],
   "buildPresets": [
     {
       "name": "linux",
       "configurePreset": "linux"
+    },
+    {
+      "name": "windows",
+      "configurePreset": "windows"
     }
   ]
 }
