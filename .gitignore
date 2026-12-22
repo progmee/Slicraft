@@ -79,4 +79,7 @@ CMakeLists.txt.user*
 .pch/
 .rcc/
 .uic/
+# Build trees. builds/ holds one per target platform (builds/linux, builds/windows);
+# the finished executables live there and are published via GitHub Releases, not git.
 /build*/
+/builds/

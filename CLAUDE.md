@@ -12,19 +12,19 @@ The app was previously called `SLIC_App`; the CMake project/target, the executab
 
 CMake + Qt 6.5+ (`Core`, `Widgets`, `LinguistTools`). No test suite, linter, or CI exists.
 
-This machine is NixOS/WSL2 with Qt 6.11.1 and gcc 15.3 installed through home-manager, and the plain `cmake -B build` from the README does not work here. Two environment quirks:
-
-- **`make` is not installed, `ninja` is** — pass `-G Ninja` or configure fails with `CMAKE_MAKE_PROGRAM is not set`.
-- **The aggregated profile at `/etc/profiles/per-user/progme/lib/cmake` has a broken `Qt6CoreToolsTargets.cmake`** (it references files the symlink farm does not expose), so `find_package(Qt6)` sets `Qt6Core_FOUND` to FALSE. Point `CMAKE_PREFIX_PATH` at the qtbase and qttools store paths directly instead. Both are needed — qttools supplies `LinguistTools`.
+Build trees live under `builds/`, one directory per target platform, and the finished executable sits at the root of each (`builds/linux/Slicraft`). `builds/` is gitignored — binaries are published through GitHub Releases, not committed.
 
 ```bash
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PREFIX_PATH="/nix/store/dvcbal97sr2raljg5f6xsm105ilnyi45-qtbase-6.11.1;/nix/store/sammd641kpbs3yikj6ycgxpay5sdzpdn-qttools-6.11.1"
-cmake --build build
-QT_QPA_PLATFORM=offscreen ./build/Slicraft   # runs headless; drop the prefix under WSLg
+nix-shell                                 # or: nix-shell --run '...'
+cmake --preset linux
+cmake --build --preset linux
+QT_QPA_PLATFORM=offscreen ./builds/linux/Slicraft   # drop the prefix under WSLg
 ```
 
-The store hashes change whenever the Qt packages are updated — re-resolve them with `readlink -f $(which lrelease)` and `find /nix/store -maxdepth 1 -name '*qtbase-*' -not -name '*.drv'` rather than trusting the paths above. `build*/` is gitignored, so deleting and reconfiguring is safe.
+**Always build from inside `nix-shell`.** This machine is NixOS/WSL2 with Qt 6.11.1 and gcc 15.3 from home-manager, and a bare `cmake` fails on two environment quirks that `shell.nix` and `CMakePresets.json` exist to paper over:
+
+- **`make` is not installed, `ninja` is** — the presets pin `Ninja`, so a bare `cmake -B ...` fails with `CMAKE_MAKE_PROGRAM is not set`.
+- **The aggregate profile at `/etc/profiles/per-user/progme` ships a broken `Qt6CoreToolsTargets.cmake`** — it points `Qt6::syncqt` at `libexec/syncqt`, which the symlink farm does not expose, so `find_package(Qt6)` sets `Qt6Core_FOUND` to FALSE. The environment also sets `CMAKE_PREFIX_PATH` to exactly that broken prefix, and it wins over anything the nixpkgs setup hooks contribute, so `shell.nix` overwrites the variable with the real qtbase and qttools store prefixes. Both are needed — qttools supplies `LinguistTools`. Nix interpolates the hashes, so nothing here goes stale on a Qt update.
 
 `main.cpp` ignores the return value of `QFile::open` when loading the stylesheet, which is `[[nodiscard]]` in Qt 6.11 — the build emits one `-Wunused-result` warning for it. That is the only warning; the build is otherwise clean.
 

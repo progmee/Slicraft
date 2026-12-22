@@ -17,20 +17,28 @@ A lightweight Qt application designed for visualizing and experimenting with **S
   * `assets/icons/` — Application icons.
   * `assets/styles/` — Qt stylesheet (`customStyle.qss`).
   * `assets/i18n/` — Translation sources (`Slicraft_en_US.ts`, `Slicraft_fr_FR.ts`).
-* `CMakeLists.txt` — CMake build configuration file.
+* `builds/` — Build output, one directory per target platform (`builds/linux`, `builds/windows`); the finished executable sits at the root of each. Not tracked in git.
+* `CMakeLists.txt` / `CMakePresets.json` — CMake build configuration.
+* `shell.nix` — Nix development shell with Qt 6 and the build tools.
 
 ## Building and Running
 
 ### Prerequisites
-* A C++ compiler with C++ support.
-* **Qt 5** or **Qt 6** framework.
-* CMake (version 3.5 or higher).
+* A C++17 compiler.
+* **Qt 6.5** or newer — `Core`, `Widgets` and `LinguistTools`.
+* CMake 3.21 or higher (required by the presets) and Ninja.
 
 ### Build with CMake
 Clone the repository and build the project using CMake:
 
 ```bash
-mkdir build
-cd build
-cmake ..
-cmake --build .
+cmake --preset linux
+cmake --build --preset linux
+./builds/linux/Slicraft
+```
+
+On NixOS, run the two CMake commands inside `nix-shell`, which provides Qt 6 and the build tools:
+
+```bash
+nix-shell --run 'cmake --preset linux && cmake --build --preset linux'
+```
