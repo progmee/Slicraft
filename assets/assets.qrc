@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/assets">
+        <file>styles/customStyle.qss</file>
+        <file>icons/icon-256.png</file>
+        <file>icons/icon-16.ico</file>
+    </qresource>
+</RCC>

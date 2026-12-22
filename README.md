@@ -1,4 +1,4 @@
-# SLIC Application (C++ / Qt)
+# Slicraft (C++ / Qt)
 
 A lightweight Qt application designed for visualizing and experimenting with **SLIC (Simple Linear Iterative Clustering) superpixel segmentation**. The project features adjustable parameters, real-time boundary rendering, and an intuitive image workspace.
 
@@ -13,9 +13,11 @@ A lightweight Qt application designed for visualizing and experimenting with **S
 
 * `src/` — Core implementation files and application logic.
 * `include/` — Header files and class declarations.
-* `resource/` — Icons, styles, and other static assets.
+* `assets/` — Static assets bundled into the binary via `assets/assets.qrc`:
+  * `assets/icons/` — Application icons.
+  * `assets/styles/` — Qt stylesheet (`customStyle.qss`).
+  * `assets/i18n/` — Translation sources (`Slicraft_en_US.ts`, `Slicraft_fr_FR.ts`).
 * `CMakeLists.txt` — CMake build configuration file.
-* `SLIC_App_en_US.ts` / `SLIC_App_fr_FR.ts` — Translation source files for internationalization[cite: 5].
 
 ## Building and Running
 

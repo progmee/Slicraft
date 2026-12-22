@@ -30,8 +30,8 @@ public:
     ~Window();
 
 private:
-    const QUrl url = QUrl("https://github.com/progmee/SLIC_App");
-    const QString translationsPath = ":/resource/i18n/SLIC_App_";
+    const QUrl url = QUrl("https://github.com/progmee/Slicraft");
+    const QString translationsPath = ":/assets/i18n/Slicraft_";
 
     QGraphicsScene scene;
     QImage image;
