@@ -59,9 +59,9 @@ void Window::onActionOpenImage()
 {
     QString path = QFileDialog::getOpenFileName(
         this,
-        "Open Image",
+        tr("Open Image"),
         QString(),
-        "Images (*.png *.jpg *.jpeg *.bmp)"
+        tr("Images (*.png *.jpg *.jpeg *.bmp)")
         );
 
     image = loadImage(path);
