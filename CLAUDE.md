@@ -122,7 +122,7 @@ Two free functions render an `SLICOutput`: `drawBoundaries(output, original, col
 
 All static assets live under `assets/`, split by kind: `assets/icons/`, `assets/styles/`, `assets/i18n/`.
 
-`assets/assets.qrc` mounts the hand-written assets (stylesheet, icons) under the `:/assets` prefix, so paths are `:/assets/styles/customStyle.qss` and `:/assets/icons/icon-256.png`. Translations are *not* listed in the `.qrc` — `qt_add_translations` compiles `assets/i18n/*.ts` into `.qm` files in the build tree and embeds them itself via `RESOURCE_PREFIX "/assets/i18n"`, which is why `main.cpp` and `window.h` both resolve translations under `:/assets/i18n/Slicraft_<locale>`.
+`assets/assets.qrc` mounts the hand-written assets (stylesheet, icons) under the `:/assets` prefix, so paths are `:/assets/styles/customStyle.qss` and `:/assets/icons/icon-32.ico`. Translations are *not* listed in the `.qrc` — `qt_add_translations` compiles `assets/i18n/*.ts` into `.qm` files in the build tree and embeds them itself via `RESOURCE_PREFIX "/assets/i18n"`, which is why `main.cpp` and `window.h` both resolve translations under `:/assets/i18n/Slicraft_<locale>`.
 
 `main.cpp` picks a translation from the system locale; `Window::applyTranslation()` swaps translators at runtime from the Languages menu and calls `ui->retranslateUi(this)`. Both paths must stay in sync with `RESOURCE_PREFIX` in `CMakeLists.txt`.
 
