@@ -18,6 +18,24 @@ qt_standard_project_setup()
 
 qt_add_resources(APP_RESOURCES assets/assets.qrc)
 
+# The algorithm is a library of its own so the tests can link it instead of
+# recompiling slic.cpp, and so the separation the architecture relies on — no
+# widget dependencies below this line — is enforced by the build rather than by
+# convention. Qt::Gui comes in for QImage, Qt::Concurrent for parallelFor.
+add_library(slic STATIC
+    include/slic.h
+    src/slic.cpp
+)
+
+target_include_directories(slic PUBLIC include)
+
+target_link_libraries(slic
+    PUBLIC
+        Qt::Core
+        Qt::Gui
+        Qt::Concurrent
+)
+
 qt_add_executable(Slicraft
     WIN32 MACOSX_BUNDLE
     src/main.cpp
@@ -27,8 +45,6 @@ qt_add_executable(Slicraft
     include/image.h
     src/image.cpp
     ${APP_RESOURCES}
-    include/slic.h
-    src/slic.cpp
     include/theme.h
     src/theme.cpp
 )
@@ -51,11 +67,21 @@ target_include_directories(Slicraft
 
 target_link_libraries(Slicraft
     PRIVATE
+        slic
         Qt::Core
         Qt::Concurrent
         Qt::Widgets
         Qt::Svg
 )
+
+# Tests are opt-in: BUILD_TESTING is CTest's own switch, and defaulting it off
+# keeps the Windows cross build from needing the Qt Test module.
+option(BUILD_TESTING "Build the test suite" OFF)
+
+if(BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 include(GNUInstallDirs)
 

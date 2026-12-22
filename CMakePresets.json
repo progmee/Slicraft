@@ -17,6 +17,17 @@
       }
     },
     {
+      "name": "tests",
+      "displayName": "Linux + test suite",
+      "description": "Debug build with the Qt Test suite enabled. Run with ctest --preset tests.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/builds/tests",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
       "name": "windows",
       "displayName": "Windows (Qt for Windows, MinGW)",
       "description": "Driven by scripts/build-windows.sh, which supplies QT_WIN_ROOT and MINGW_ROOT. See CLAUDE.md before running this by hand.",
@@ -35,8 +46,21 @@
       "configurePreset": "linux"
     },
     {
+      "name": "tests",
+      "configurePreset": "tests"
+    },
+    {
       "name": "windows",
       "configurePreset": "windows"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "tests",
+      "configurePreset": "tests",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ]
 }

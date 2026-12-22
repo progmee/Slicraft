@@ -10,7 +10,9 @@ The app was previously called `SLIC_App`; the CMake project/target, the executab
 
 ## Build
 
-CMake + Qt 6.5+ (`Core`, `Concurrent`, `Widgets`, `Svg`, `LinguistTools`). No test suite, linter, or CI exists.
+CMake + Qt 6.5+ (`Core`, `Concurrent`, `Widgets`, `Svg`, `LinguistTools`), plus `Test` for the test suite. No linter or CI exists.
+
+`src/slic.cpp` builds into a static `slic` library that both the application and the tests link, so the "no widget dependencies below this line" rule is enforced by the build graph rather than by convention — adding a widget include to the algorithm now fails to link the tests.
 
 `Concurrent` drives the `parallelFor` helper in `slic.cpp`, which splits a row range into roughly four chunks per core and runs them on the global pool.
 
@@ -29,6 +31,23 @@ No dev shell is needed. This machine is NixOS/WSL2 with Qt 6.11.1 and gcc 15.3 f
 That only holds because `modules/core/profile-paths.nix` in `~/.nixos-config` adds `/include`, `/libexec`, `/mkspecs`, `/modules` and `/metatypes` to `environment.pathsToLink`. NixOS links none of those by default, and without them `find_package(Qt6)` finds the CMake config and then dies resolving `Qt6::syncqt` to a file the prefix never linked. The project used to carry a `shell.nix` that worked around it by overwriting `CMAKE_PREFIX_PATH` with raw store paths; if a bare `cmake` ever starts failing on `Qt6::syncqt` again, the profile regressed — fix it there rather than reintroducing a shell.
 
 Use `-G Ninja`, or the presets, if invoking CMake directly: `make` is not installed here, so the default generator fails with `CMAKE_MAKE_PROGRAM is not set`.
+
+### Tests
+
+`tests/test_slic.cpp` covers the algorithm layer with Qt Test. They are opt-in through `BUILD_TESTING`, which the `tests` preset turns on, so the ordinary `linux` and `windows` builds never need the Qt Test module:
+
+```bash
+cmake --preset tests
+cmake --build --preset tests
+ctest --preset tests          # or run builds/tests/tests/test_slic directly for per-case output
+```
+
+What is worth knowing before editing them:
+
+- The suite asserts *exact* pixel values for the renderers, including that `drawBoundaries` leaves the outermost row and column untouched — its loops run `1 .. height-1` because the 4-neighbour lookup would otherwise read out of bounds. Widening those loops is a behaviour change and the test will say so.
+- `renderersWriteEveryRowOfASharedImage` is the regression guard for the copy-on-write detach race. It deliberately holds a second `QImage` handle so the buffer is shared and `bits()` genuinely has to detach, and it picks row colours whose mean matches no row, so a band of untouched rows cannot pass unnoticed. Do not "simplify" it to a uniform fill — that would make it unable to fail.
+- `applyWithoutIterationsAssignsNothing` pins current behaviour, not desired behaviour: `iterations = 0` skips the k-means loop entirely, so every label stays at the initial `-1` while `isValide()` still returns true.
+- The CIELAB cases use the published sRGB/D65 reference values, so they also catch a wrong colour matrix, not just a refactor.
 
 The build is warning-free; keep it that way.
 

@@ -18,6 +18,7 @@ A lightweight Qt application designed for visualizing and experimenting with **S
   * `assets/styles/` — Qt stylesheet (`customStyle.qss`).
   * `assets/i18n/` — Translation sources (`Slicraft_en_US.ts`, `Slicraft_fr_FR.ts`).
 * `builds/` — Build output, one directory per target platform (`builds/linux`, `builds/windows`); the finished executable sits at the root of each. Not tracked in git.
+* `tests/` — Qt Test suite for the SLIC algorithm.
 * `CMakeLists.txt` / `CMakePresets.json` — CMake build configuration.
 
 ## Building and Running
@@ -34,6 +35,16 @@ Clone the repository and build the project using CMake:
 cmake --preset linux
 cmake --build --preset linux
 ./builds/linux/Slicraft
+```
+
+### Tests
+
+The algorithm has a Qt Test suite, enabled through `BUILD_TESTING` so an ordinary build does not need the Qt `Test` module:
+
+```bash
+cmake --preset tests
+cmake --build --preset tests
+ctest --preset tests
 ```
 
 ### Windows build
