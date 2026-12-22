@@ -12,6 +12,10 @@
         <translation>Simple Linear Iterative Clustering</translation>
     </message>
     <message>
+        <source>Superpixel parameters</source>
+        <translation>Paramètres des superpixels</translation>
+    </message>
+    <message>
         <source>Display the boundaries of the computed superpixels over the image.</source>
         <translation>Affiche les frontières des superpixels calculés par-dessus l'image.</translation>
     </message>
@@ -28,9 +32,9 @@
         <translation>Itérations</translation>
     </message>
     <message>
-        <source>Controls the balance between color similarity and spatial proximity. 
+        <source>Controls the balance between color similarity and spatial proximity.
 Higher values produce more uniformly shaped superpixels; lower values follow image edges more closely.</source>
-        <translation>Contrôle l'équilibre entre la similarité des couleurs et la proximité spatiale. 
+        <translation>Contrôle l'équilibre entre la similarité des couleurs et la proximité spatiale.
 Des valeurs élevées produisent des superpixels de forme plus uniforme ; des valeurs faibles suivent de plus près les contours de l'image.</translation>
     </message>
     <message>
@@ -38,9 +42,9 @@ Des valeurs élevées produisent des superpixels de forme plus uniforme ; des va
         <translation>Compacité</translation>
     </message>
     <message>
-        <source>Approximate size of each superpixel, expressed as the distance between cluster centers. 
+        <source>Approximate size of each superpixel, expressed as the distance between cluster centers.
 Smaller values generate more superpixels; larger values generate fewer, larger ones.</source>
-        <translation>Taille approximative de chaque superpixel, exprimée comme la distance entre les centres des grappes. 
+        <translation>Taille approximative de chaque superpixel, exprimée comme la distance entre les centres des grappes.
 Des valeurs faibles génèrent plus de superpixels ; des valeurs élevées en génèrent moins, mais plus grands.</translation>
     </message>
     <message>
@@ -62,6 +66,22 @@ Des valeurs faibles génèrent plus de superpixels ; des valeurs élevées en g�
     <message>
         <source>Languages</source>
         <translation>Langues</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Sync with system</source>
+        <translation>Synchroniser avec le système</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
     </message>
     <message>
         <source>Open</source>

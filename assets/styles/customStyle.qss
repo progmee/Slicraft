@@ -1,132 +1,334 @@
-/* GLOBAL WIDGET STYLES */
+/* Slicraft stylesheet template.
+ *
+ * This file is NOT valid QSS on its own: every @token is substituted by
+ * ThemePalette::expand() in src/theme.cpp before the sheet reaches
+ * qApp->setStyleSheet(). Adding a token here means adding a matching field in
+ * ThemePalette, otherwise the literal "@name" survives into the sheet and Qt
+ * silently drops the whole declaration.
+ *
+ * Palette shape follows Discord: three stacked surfaces (canvas < panel <
+ * elevated) plus a single blurple accent reserved for the primary action.
+ */
+
+/* ---------------------------------------------------------------- base --- */
+
+/* Deliberately no background here: a blanket "QWidget { background: ... }"
+ * also repaints every internal sub-widget (scroll area viewports, spin box
+ * line edits) and is why the previous sheet fought with the widgets it styled.
+ * Only colour and font, which are meant to inherit. */
 QWidget {
-    background: #f7f7f7;
-    color: #1a1a1a;
-    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
-    /* font-size removed */
+    color: @textPrimary;
+    font-family: "Inter", "Segoe UI Variable", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 13px;
 }
 
-/* BUTTONS */
+QMainWindow,
+#CentralWidget,
+#ImageWidget {
+    background: @bgBase;
+}
+
+QWidget:disabled {
+    color: @textDisabled;
+}
+
+/* --------------------------------------------------------------- panel --- */
+
+#ParamsWidget {
+    background: @bgPanel;
+    border-left: 1px solid @border;
+}
+
+#PropertiesWidget {
+    background: transparent;
+}
+
+#ParamsLabel {
+    color: @textPrimary;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#ParamsSubLabel {
+    color: @textMuted;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+QLabel {
+    background: transparent;
+    color: @textSecondary;
+}
+
+QLabel:disabled {
+    color: @textDisabled;
+}
+
+/* ------------------------------------------------------------- buttons --- */
+
 QPushButton {
-    background: rgba(108,160,255,0.15);
-    border: 1px solid rgba(108,160,255,0.40);
-    padding: 6px 14px;
-    border-radius: 8px;
-    color: #1a1a1a;
+    background: @accent;
+    color: @onAccent;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 QPushButton:hover {
-    background: rgba(108,160,255,0.30);
-    border-color: rgba(108,160,255,0.55);
+    background: @accentHover;
 }
 
 QPushButton:pressed {
-    background: rgba(108,160,255,0.45);
-    border-color: rgba(108,160,255,0.75);
+    background: @accentActive;
 }
 
-/* LINE EDITS */
-QLineEdit {
-    background: #ffffff;
-    border: 1px solid #cccccc;
-    padding: 6px;
-    border-radius: 8px;
-    color: #1a1a1a;
+QPushButton:disabled {
+    background: @bgElevated;
+    color: @textDisabled;
 }
 
-QLineEdit:focus {
-    border: 1px solid #6CA0FF;
-    background: rgba(108,160,255,0.15);
+/* ----------------------------------------------------------- spinboxes --- */
+
+QSpinBox,
+QDoubleSpinBox {
+    background: @bgElevated;
+    color: @textPrimary;
+    border: 1px solid @border;
+    border-radius: 6px;
+    padding: 6px 8px;
+    min-height: 18px;
+    selection-background-color: @accent;
+    selection-color: @onAccent;
 }
 
-/* SCROLLBARS */
-QScrollBar:vertical {
+QSpinBox:hover,
+QDoubleSpinBox:hover {
+    border-color: @borderStrong;
+}
+
+QSpinBox:focus,
+QDoubleSpinBox:focus {
+    border-color: @accent;
+}
+
+QSpinBox:disabled,
+QDoubleSpinBox:disabled {
+    background: @bgPanel;
+    color: @textDisabled;
+}
+
+QSpinBox::up-button,
+QDoubleSpinBox::up-button,
+QSpinBox::down-button,
+QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 20px;
+    border: none;
+    border-radius: 4px;
     background: transparent;
-    width: 10px;
-    margin: 2px;
 }
 
-QScrollBar::handle:vertical {
-    background: rgba(0,0,0,0.20);
-    min-height: 22px;
+QSpinBox::up-button,
+QDoubleSpinBox::up-button {
+    subcontrol-position: top right;
+    margin: 3px 3px 0 0;
 }
 
-QScrollBar::handle:vertical:hover {
-    background: rgba(108,160,255,0.45);
+QSpinBox::down-button,
+QDoubleSpinBox::down-button {
+    subcontrol-position: bottom right;
+    margin: 0 3px 3px 0;
 }
 
-QScrollBar::add-line,
-QScrollBar::sub-line {
-    height: 0px;
+QSpinBox::up-button:hover,
+QDoubleSpinBox::up-button:hover,
+QSpinBox::down-button:hover,
+QDoubleSpinBox::down-button:hover {
+    background: @bgHover;
 }
 
-QScrollBar::add-page,
-QScrollBar::sub-page {
-    background: none;
+QSpinBox::up-arrow,
+QDoubleSpinBox::up-arrow {
+    image: url(:/assets/icons/chevron-up.svg);
+    width: 12px;
+    height: 12px;
 }
 
-/* MENUBAR */
+QSpinBox::down-arrow,
+QDoubleSpinBox::down-arrow {
+    image: url(:/assets/icons/chevron-down.svg);
+    width: 12px;
+    height: 12px;
+}
+
+QSpinBox::up-arrow:disabled,
+QSpinBox::down-arrow:disabled,
+QDoubleSpinBox::up-arrow:disabled,
+QDoubleSpinBox::down-arrow:disabled {
+    image: none;
+}
+
+/* ---------------------------------------------------------- checkboxes --- */
+
+QCheckBox {
+    background: transparent;
+    color: @textSecondary;
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 2px solid @borderStrong;
+    background: transparent;
+}
+
+QCheckBox::indicator:hover {
+    border-color: @accent;
+}
+
+QCheckBox::indicator:checked {
+    background: @accent;
+    border-color: @accent;
+    image: url(:/assets/icons/check-white.svg);
+}
+
+QCheckBox::indicator:checked:hover {
+    background: @accentHover;
+    border-color: @accentHover;
+}
+
+QCheckBox::indicator:disabled {
+    border-color: @border;
+}
+
+/* ------------------------------------------------------------- menubar --- */
+
 QMenuBar {
-    background: #ffffff;
-    border-bottom: 1px solid #dcdcdc;
-    padding: 4px;
+    background: @bgPanel;
+    border-bottom: 1px solid @border;
+    padding: 3px 6px;
 }
 
 QMenuBar::item {
     background: transparent;
-    padding: 6px 12px;
-    color: #1a1a1a;
+    color: @textSecondary;
+    padding: 6px 10px;
+    border-radius: 4px;
 }
 
 QMenuBar::item:selected {
-    background: rgba(108,160,255,0.20);
+    background: @bgHover;
+    color: @textPrimary;
 }
 
-/* MENU */
+QMenuBar::item:pressed {
+    background: @bgActive;
+    color: @textPrimary;
+}
+
+/* Menu rows highlight with a neutral surface rather than the accent, so the
+ * accent-coloured check indicator stays readable on the hovered row too. */
 QMenu {
-    background: #ffffff;
-    border: 1px solid #cfcfcf;
+    background: @bgElevated;
+    border: 1px solid @border;
+    border-radius: 6px;
+    padding: 6px;
 }
 
 QMenu::item {
-    padding: 6px 18px;
-    color: #1a1a1a;
+    background: transparent;
+    color: @textSecondary;
+    padding: 7px 24px 7px 30px;
+    border-radius: 4px;
 }
 
 QMenu::item:selected {
-    background: rgba(108,160,255,0.30);
+    background: @bgHover;
+    color: @textPrimary;
 }
 
-/* GRAPHICS VIEW */
-QGraphicsView {
-    background: #ffffff;
-    border: 1px solid rgba(0,0,0,0.12);
+QMenu::item:disabled {
+    color: @textDisabled;
 }
 
-/* STATUS BAR */
-QStatusBar {
-    background: #f0f0f0;
-    border-top: 1px solid #dcdcdc;
-    color: #444444;
+QMenu::separator {
+    height: 1px;
+    background: @border;
+    margin: 5px 8px;
 }
 
-/* TOOLBAR */
-QToolBar {
-    background: #ffffff;
-    border-bottom: 1px solid #dcdcdc;
+QMenu::indicator {
+    width: 14px;
+    height: 14px;
+    left: 9px;
 }
 
-/* TOOLBUTTONS */
-QToolButton {
+QMenu::indicator:checked {
+    image: url(:/assets/icons/check-accent.svg);
+}
+
+/* ------------------------------------------------------------- tooltip --- */
+
+QToolTip {
+    background: @bgTooltip;
+    color: @textPrimary;
+    border: 1px solid @border;
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+
+/* ---------------------------------------------------------- scrollbars --- */
+
+QScrollBar:vertical {
     background: transparent;
-    padding: 6px;
-    color: #1a1a1a;
+    width: 12px;
+    margin: 0;
 }
 
-QToolButton:hover {
-    background: rgba(108,160,255,0.25);
+QScrollBar:horizontal {
+    background: transparent;
+    height: 12px;
+    margin: 0;
 }
 
-QToolButton:pressed {
-    background: rgba(108,160,255,0.45);
+QScrollBar::handle:vertical {
+    background: @scrollThumb;
+    border-radius: 3px;
+    min-height: 32px;
+    margin: 2px 4px;
+}
+
+QScrollBar::handle:horizontal {
+    background: @scrollThumb;
+    border-radius: 3px;
+    min-width: 32px;
+    margin: 4px 2px;
+}
+
+QScrollBar::handle:hover {
+    background: @scrollThumbHover;
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+    width: 0;
+    height: 0;
+}
+
+QScrollBar::add-page,
+QScrollBar::sub-page {
+    background: transparent;
+}
+
+/* --------------------------------------------------------------- canvas -- */
+
+/* ImageView paints its own chequerboard in drawBackground(); this only keeps
+ * the frame away so the canvas meets the panel edge to edge. */
+#ImageViewer {
+    background: @canvasBase;
+    border: none;
 }

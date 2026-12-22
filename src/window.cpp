@@ -7,6 +7,11 @@ Window::Window(QWidget *parent)
 {
     ui->setupUi(this);
 
+    // Plain QWidget containers ignore stylesheet backgrounds until they are
+    // told to paint themselves through the style.
+    ui->ParamsWidget->setAttribute(Qt::WA_StyledBackground, true);
+    ui->PropertiesWidget->setAttribute(Qt::WA_StyledBackground, true);
+
     qApp->installTranslator(&translator); // Install translator to application
 
     connect(ui->actionSupportUs, &QAction::triggered, this, &Window::redirectToBrowser);
@@ -18,6 +23,38 @@ Window::Window(QWidget *parent)
     connect(ui->actionFrench, &QAction::triggered, this, [this]() {
         applyTranslation("fr_FR");
     });
+
+    themeGroup = new QActionGroup(this);
+    themeGroup->setExclusive(true);
+    themeGroup->addAction(ui->actionThemeSystem);
+    themeGroup->addAction(ui->actionThemeDark);
+    themeGroup->addAction(ui->actionThemeLight);
+
+    connect(ui->actionThemeSystem, &QAction::triggered, this, [this]() {
+        theme.setMode(Theme::Mode::System);
+    });
+    connect(ui->actionThemeDark, &QAction::triggered, this, [this]() {
+        theme.setMode(Theme::Mode::Dark);
+    });
+    connect(ui->actionThemeLight, &QAction::triggered, this, [this]() {
+        theme.setMode(Theme::Mode::Light);
+    });
+
+    connect(&theme, &Theme::changed, this, &Window::syncTheme);
+    syncTheme();
+}
+
+void Window::syncTheme()
+{
+    const ThemePalette& palette = theme.palette();
+
+    ui->ImageViewer->setCanvasColours(QColor(palette.canvasBase), QColor(palette.canvasAlt));
+
+    switch (theme.mode()) {
+    case Theme::Mode::System: ui->actionThemeSystem->setChecked(true); break;
+    case Theme::Mode::Dark:   ui->actionThemeDark->setChecked(true);   break;
+    case Theme::Mode::Light:  ui->actionThemeLight->setChecked(true);  break;
+    }
 }
 
 void Window::applyTranslation(const QString& langCode) {

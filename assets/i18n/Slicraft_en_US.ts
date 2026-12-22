@@ -12,6 +12,10 @@
         <translation>Simple Linear Iterative Clustering</translation>
     </message>
     <message>
+        <source>Superpixel parameters</source>
+        <translation>Superpixel parameters</translation>
+    </message>
+    <message>
         <source>Display the boundaries of the computed superpixels over the image.</source>
         <translation>Display the boundaries of the computed superpixels over the image.</translation>
     </message>
@@ -28,9 +32,9 @@
         <translation>Iterations</translation>
     </message>
     <message>
-        <source>Controls the balance between color similarity and spatial proximity. 
+        <source>Controls the balance between color similarity and spatial proximity.
 Higher values produce more uniformly shaped superpixels; lower values follow image edges more closely.</source>
-        <translation>Controls the balance between color similarity and spatial proximity. 
+        <translation>Controls the balance between color similarity and spatial proximity.
 Higher values produce more uniformly shaped superpixels; lower values follow image edges more closely.</translation>
     </message>
     <message>
@@ -38,9 +42,9 @@ Higher values produce more uniformly shaped superpixels; lower values follow ima
         <translation>Compactness</translation>
     </message>
     <message>
-        <source>Approximate size of each superpixel, expressed as the distance between cluster centers. 
+        <source>Approximate size of each superpixel, expressed as the distance between cluster centers.
 Smaller values generate more superpixels; larger values generate fewer, larger ones.</source>
-        <translation>Approximate size of each superpixel, expressed as the distance between cluster centers. 
+        <translation>Approximate size of each superpixel, expressed as the distance between cluster centers.
 Smaller values generate more superpixels; larger values generate fewer, larger ones.</translation>
     </message>
     <message>
@@ -62,6 +66,22 @@ Smaller values generate more superpixels; larger values generate fewer, larger o
     <message>
         <source>Languages</source>
         <translation>Languages</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Appearance</translation>
+    </message>
+    <message>
+        <source>Sync with system</source>
+        <translation>Sync with system</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Dark</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Light</translation>
     </message>
     <message>
         <source>Open</source>

@@ -2,8 +2,8 @@
 #define WINDOW_H
 
 #include <QMainWindow>
+#include <QActionGroup>
 #include <QFileDialog>
-#include <QGraphicsScene>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QImage>
@@ -11,6 +11,7 @@
 #include <QTranslator>
 
 #include "slic.h"
+#include "theme.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -33,10 +34,11 @@ private:
     const QUrl url = QUrl("https://github.com/progmee/Slicraft");
     const QString translationsPath = ":/assets/i18n/Slicraft_";
 
-    QGraphicsScene scene;
     QImage image;
     SLIC slic;
     QTranslator translator;
+    Theme theme;
+    QActionGroup* themeGroup = nullptr;
 
     Ui::Window *ui;
 
@@ -45,6 +47,7 @@ private:
     void redirectToBrowser();
 
     void applyTranslation(const QString& langCode);
+    void syncTheme();
 };
 
 #endif // WINDOW_H

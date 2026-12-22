@@ -10,13 +10,15 @@ int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
 
+    // QSettings keys the appearance preference off these; without them it
+    // would write to an "unknown organization" file.
+    QCoreApplication::setOrganizationName("Slicraft");
+    QCoreApplication::setApplicationName("Slicraft");
+
     a.setWindowIcon(QIcon(":/assets/icons/icon-256.png"));
 
-    // Connect style to UI
-    QFile file(":/assets/styles/customStyle.qss");
-    file.open(QFile::ReadOnly);
-    qApp->setStyleSheet(file.readAll());
-    file.close();
+    // The stylesheet is a template, not a finished sheet: Window owns a Theme
+    // that picks a palette, expands the tokens and applies the result.
 
     QTranslator translator;
     const QStringList uiLanguages = QLocale::system().uiLanguages();

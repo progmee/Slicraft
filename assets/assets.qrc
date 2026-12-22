@@ -3,5 +3,9 @@
         <file>styles/customStyle.qss</file>
         <file>icons/icon-256.png</file>
         <file>icons/icon-16.ico</file>
+        <file>icons/chevron-up.svg</file>
+        <file>icons/chevron-down.svg</file>
+        <file>icons/check-white.svg</file>
+        <file>icons/check-accent.svg</file>
     </qresource>
 </RCC>

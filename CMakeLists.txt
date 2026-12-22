@@ -1,7 +1,11 @@
 cmake_minimum_required(VERSION 3.19)
 project(Slicraft LANGUAGES CXX)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets LinguistTools)
+# Svg is needed at runtime rather than in the sources: the stylesheet points
+# QSS `image:` properties at .svg resources, which QImageReader can only decode
+# once the qsvg image-format plugin is present. Linking the module is what makes
+# the deploy scripts bundle that plugin.
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Svg LinguistTools)
 
 qt_standard_project_setup()
 
@@ -18,6 +22,8 @@ qt_add_executable(Slicraft
     ${APP_RESOURCES}
     include/slic.h
     src/slic.cpp
+    include/theme.h
+    src/theme.cpp
 )
 
 qt_add_translations(Slicraft
@@ -36,6 +42,7 @@ target_link_libraries(Slicraft
     PRIVATE
         Qt::Core
         Qt::Widgets
+        Qt::Svg
 )
 
 include(GNUInstallDirs)

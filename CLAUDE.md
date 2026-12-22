@@ -10,7 +10,9 @@ The app was previously called `SLIC_App`; the CMake project/target, the executab
 
 ## Build
 
-CMake + Qt 6.5+ (`Core`, `Widgets`, `LinguistTools`). No test suite, linter, or CI exists.
+CMake + Qt 6.5+ (`Core`, `Widgets`, `Svg`, `LinguistTools`). No test suite, linter, or CI exists.
+
+`Svg` is a runtime dependency, not a source one: nothing includes a QtSvg header, but the stylesheet points `image:` properties at `.svg` resources and `QImageReader` can only decode those once the `qsvg` image-format plugin is loaded. Linking the module is what makes `windeployqt` bundle that plugin; on Linux `shell.nix` puts both plugin prefixes on `QT_PLUGIN_PATH`, because qtbase only searches its own store path and would never find qtsvg's.
 
 Build trees live under `builds/`, one directory per target platform, and the finished executable sits at the root of each (`builds/linux/Slicraft`). `builds/` is gitignored — binaries are published through GitHub Releases, not committed.
 
@@ -26,7 +28,7 @@ QT_QPA_PLATFORM=offscreen ./builds/linux/Slicraft   # drop the prefix under WSLg
 - **`make` is not installed, `ninja` is** — the presets pin `Ninja`, so a bare `cmake -B ...` fails with `CMAKE_MAKE_PROGRAM is not set`.
 - **The aggregate profile at `/etc/profiles/per-user/progme` ships a broken `Qt6CoreToolsTargets.cmake`** — it points `Qt6::syncqt` at `libexec/syncqt`, which the symlink farm does not expose, so `find_package(Qt6)` sets `Qt6Core_FOUND` to FALSE. The environment also sets `CMAKE_PREFIX_PATH` to exactly that broken prefix, and it wins over anything the nixpkgs setup hooks contribute, so `shell.nix` overwrites the variable with the real qtbase and qttools store prefixes. Both are needed — qttools supplies `LinguistTools`. Nix interpolates the hashes, so nothing here goes stale on a Qt update.
 
-`main.cpp` ignores the return value of `QFile::open` when loading the stylesheet, which is `[[nodiscard]]` in Qt 6.11 — the build emits one `-Wunused-result` warning for it. That is the only warning; the build is otherwise clean.
+The build is warning-free; keep it that way.
 
 ### Windows target
 
@@ -83,8 +85,9 @@ Generated files that are gitignored and only exist after a build: `ui_window.h` 
 Three layers, deliberately separated — the algorithm has no Qt widget dependencies:
 
 - **`src/slic.{h,cpp}`** — pure algorithm. `SLIC::apply(QImage)` converts RGB→CIELAB (`convertRGBtoLAB`), seeds centers on a grid of `spacing` px (`initializeCenters`), then runs `kMeans` restricted to a `±spacing` window around each center. Returns `SLICOutput` (flat `labels` vector indexed `y*width + x`, plus dimensions). The free function `drawBoundaries(output, original, colour)` compares each pixel's label against its 4-neighbours in the flat vector and paints mismatches — it returns a new `QImage` and does not mutate the original.
-- **`src/image.{h,cpp}`** — `ImageView`, a `QGraphicsView` subclass promoted inside `window.ui` (so it is constructed by `ui->setupUi`, not by `Window`). Owns its `QGraphicsScene`, implements wheel-zoom (0.1–10×) and right-button drag-to-pan via scrollbar offsets. `renderImage()` clears and repopulates the scene.
-- **`src/window.{h,cpp}`** — `Window` (`QMainWindow`) wires UI to the other two. `getConfig()` reads the spin boxes/checkbox into a `SLICConfig`; `on_ApplyButton_clicked()` (auto-connected by name) runs SLIC and renders. Menu actions are connected explicitly in the constructor.
+- **`src/image.{h,cpp}`** — `ImageView`, a `QGraphicsView` subclass promoted inside `window.ui` (so it is constructed by `ui->setupUi`, not by `Window`). Owns its `QGraphicsScene`, implements multiplicative wheel-zoom (0.05–20×, anchored under the cursor via `AnchorUnderMouse`) and right/middle-button drag-to-pan via scrollbar offsets. `renderImage()` repopulates the scene, and keeps the current transform when the new image matches the previous size so that re-applying SLIC does not jump the viewport. `drawBackground()` paints the chequerboard in *viewport* coordinates, so the squares do not scale with the scene.
+- **`src/theme.{h,cpp}`** — `Theme` owns the application stylesheet. `ThemePalette` is a flat bag of colour tokens; `expand()` substitutes them into the QSS template (longest token name first, since `@accent` is a prefix of `@accentHover`). `Mode::System` follows `QStyleHints::colorScheme()` and stays connected to `colorSchemeChanged`; a session without an XDG appearance portal — WSLg included — reports `Unknown`, which resolves to dark. The choice persists in `QSettings` under `appearance/mode`, which is why `main.cpp` sets the organization and application name.
+- **`src/window.{h,cpp}`** — `Window` (`QMainWindow`) wires UI to the other three. `getConfig()` reads the spin boxes/checkbox into a `SLICConfig`; `on_ApplyButton_clicked()` (auto-connected by name) runs SLIC and renders. Menu actions are connected explicitly in the constructor. `syncTheme()` pushes canvas colours into `ImageView` and ticks the right Appearance action.
 
 `SLICConfig` (iterations, spacing, compactness, showBoundaries) is the single parameter object passed from UI → algorithm. Widget object names in `window.ui` (`ApplyButton`, `IterationsBox`, `SpacingBox`, `CompactnessBox`, `BoundariesBox`, `ImageViewer`) are load-bearing — renaming one breaks `getConfig()` or the auto-connected slot.
 
@@ -94,14 +97,18 @@ All static assets live under `assets/`, split by kind: `assets/icons/`, `assets/
 
 `assets/assets.qrc` mounts the hand-written assets (stylesheet, icons) under the `:/assets` prefix, so paths are `:/assets/styles/customStyle.qss` and `:/assets/icons/icon-256.png`. Translations are *not* listed in the `.qrc` — `qt_add_translations` compiles `assets/i18n/*.ts` into `.qm` files in the build tree and embeds them itself via `RESOURCE_PREFIX "/assets/i18n"`, which is why `main.cpp` and `window.h` both resolve translations under `:/assets/i18n/Slicraft_<locale>`.
 
-`main.cpp` applies the stylesheet globally at startup and picks a translation from the system locale; `Window::applyTranslation()` swaps translators at runtime from the Languages menu and calls `ui->retranslateUi(this)`. Both paths must stay in sync with `RESOURCE_PREFIX` in `CMakeLists.txt`.
+`main.cpp` picks a translation from the system locale; `Window::applyTranslation()` swaps translators at runtime from the Languages menu and calls `ui->retranslateUi(this)`. Both paths must stay in sync with `RESOURCE_PREFIX` in `CMakeLists.txt`.
 
-Both `.ts` files cover all 21 translatable strings in the `Window` context and are hand-maintained — they carry no `<location>` annotations, since they were written without `lupdate`. Run `cmake --build build --target update_translations` to re-scan the sources and add them; `release_translations` (the `.qm` step) is the only translation target built by default, so a normal build will not rewrite the `.ts` files.
+**`assets/styles/customStyle.qss` is a template, not a finished sheet.** Every `@token` in it is substituted by `ThemePalette::expand()` before the sheet reaches `qApp->setStyleSheet()`; the file is never applied verbatim, and `main.cpp` no longer loads it. Adding a `@token` to the QSS means adding a matching field in `ThemePalette` *and* an entry in `tokens()` — otherwise the literal `@name` survives into the sheet and Qt silently drops the entire declaration (`expand()` emits a `qWarning` when it spots leftovers).
+
+Two styling rules worth preserving, both learned from the sheet this one replaced: never write a blanket `QWidget { background: ... }` (it repaints every internal sub-widget, including scroll-area viewports and spin-box line edits), and keep colours out of `window.ui` — an inline `<palette>` plus `autoFillBackground` beats the stylesheet and strands that widget in the old theme. Plain `QWidget` containers additionally need `setAttribute(Qt::WA_StyledBackground, true)` before QSS backgrounds apply to them at all; `Window`'s constructor does this for `ParamsWidget` and `PropertiesWidget`.
+
+Both `.ts` files cover all 26 translatable strings in the `Window` context and are hand-maintained — they carry no `<location>` annotations, since they were written without `lupdate`. Run `cmake --build build --target update_translations` to re-scan the sources and add them; `release_translations` (the `.qm` step) is the only translation target built by default, so a normal build will not rewrite the `.ts` files.
 
 When adding a user-visible string:
 
 - Wrap it in `tr()`. The `QFileDialog` title and filter in `onActionOpenImage()` are the only translatable strings that live in C++ rather than `window.ui`.
-- Qt matches translations on the *exact* source string. Two tooltips in `window.ui` are multi-line and contain a trailing space before the newline, so copy sources verbatim out of the `.ui` instead of retyping them — a stray space silently disables the translation with no build error.
+- Qt matches translations on the *exact* source string, whitespace included, and a mismatch silently disables the translation with no build error. The two multi-line tooltips in `window.ui` used to carry a trailing space before the newline; it has been removed from the `.ui` and from both `.ts` files together. Copy sources verbatim out of the `.ui` rather than retyping them.
 - The window title is `<string notr="true">Slicraft</string>`: it is the product name and is deliberately excluded from translation.
 
 ## Conventions
