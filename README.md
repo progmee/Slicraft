@@ -115,7 +115,7 @@ The presets pin the Ninja generator and put each platform's tree under `builds/`
 
 Open an image from **File → Open**, set the parameters, and press **Apply**. Scroll to zoom, drag with the right or middle button to pan. **Appearance** switches between a dark theme, a light one and following the system; **Languages** swaps between English and French at run time.
 
-**File → Save as…** is present in the menu but not yet connected to anything — the action exists in `window.ui` with no slot behind it.
+**File → Save as…** writes out whatever the viewer is currently showing — the source image after Open, the composed result after Apply. A filename typed without an extension gets `.png`, since `QImage::save` picks the format from the suffix and would otherwise fail without saying why.
 
 ### Tests
 

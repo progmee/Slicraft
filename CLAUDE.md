@@ -46,7 +46,7 @@ What is worth knowing before editing them:
 
 - The suite asserts *exact* pixel values for the renderers, including that `drawBoundaries` leaves the outermost row and column untouched — its loops run `1 .. height-1` because the 4-neighbour lookup would otherwise read out of bounds. Widening those loops is a behaviour change and the test will say so.
 - `renderersWriteEveryRowOfASharedImage` is the regression guard for the copy-on-write detach race. It deliberately holds a second `QImage` handle so the buffer is shared and `bits()` genuinely has to detach, and it picks row colours whose mean matches no row, so a band of untouched rows cannot pass unnoticed. Do not "simplify" it to a uniform fill — that would make it unable to fail.
-- `applyWithoutIterationsAssignsNothing` pins current behaviour, not desired behaviour: `iterations = 0` skips the k-means loop entirely, so every label stays at the initial `-1` while `isValide()` still returns true.
+- `applyRejectsUnusableInput` is a data-driven table, and each row corresponds to an early return in `apply()`. The `zero iterations` row exists because the k-means loop runs `iterations` times, so without a guard the function returned an output that `isValide()` called true while every label was still `-1`.
 - The CIELAB cases use the published sRGB/D65 reference values, so they also catch a wrong colour matrix, not just a refactor.
 
 The build is warning-free; keep it that way.
@@ -130,11 +130,11 @@ All static assets live under `assets/`, split by kind: `assets/icons/`, `assets/
 
 Two styling rules worth preserving, both learned from the sheet this one replaced: never write a blanket `QWidget { background: ... }` (it repaints every internal sub-widget, including scroll-area viewports and spin-box line edits), and keep colours out of `window.ui` — an inline `<palette>` plus `autoFillBackground` beats the stylesheet and strands that widget in the old theme. Plain `QWidget` containers additionally need `setAttribute(Qt::WA_StyledBackground, true)` before QSS backgrounds apply to them at all; `Window`'s constructor does this for `ParamsWidget` and `PropertiesWidget`.
 
-Both `.ts` files cover all 28 translatable strings in the `Window` context and are hand-maintained — they carry no `<location>` annotations, since they were written without `lupdate`. Run `cmake --build build --target update_translations` to re-scan the sources and add them; `release_translations` (the `.qm` step) is the only translation target built by default, so a normal build will not rewrite the `.ts` files.
+Both `.ts` files cover all 29 translatable strings in the `Window` context and are hand-maintained — they carry no `<location>` annotations, since they were written without `lupdate`. Run `cmake --build build --target update_translations` to re-scan the sources and add them; `release_translations` (the `.qm` step) is the only translation target built by default, so a normal build will not rewrite the `.ts` files.
 
 When adding a user-visible string:
 
-- Wrap it in `tr()`. The `QFileDialog` title and filter in `onActionOpenImage()` are the only translatable strings that live in C++ rather than `window.ui`.
+- Wrap it in `tr()`. The `QFileDialog` titles and filter in `onActionOpenImage()` and `onActionSaveImage()` are the only translatable strings that live in C++ rather than `window.ui`. Both dialogs deliberately pass the *same* filter string, so it stays one entry in the `.ts` files rather than two saying the same thing.
 - Qt matches translations on the *exact* source string, whitespace included, and a mismatch silently disables the translation with no build error. The two multi-line tooltips in `window.ui` used to carry a trailing space before the newline; it has been removed from the `.ui` and from both `.ts` files together. Copy sources verbatim out of the `.ui` rather than retyping them.
 - The window title is `<string notr="true">Slicraft</string>`: it is the product name and is deliberately excluded from translation.
 

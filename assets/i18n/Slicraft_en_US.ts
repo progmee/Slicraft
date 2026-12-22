@@ -116,6 +116,10 @@ Smaller values generate more superpixels; larger values generate fewer, larger o
         <translation>Open Image</translation>
     </message>
     <message>
+        <source>Save Image</source>
+        <translation>Save Image</translation>
+    </message>
+    <message>
         <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>

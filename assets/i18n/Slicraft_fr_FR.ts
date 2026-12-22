@@ -116,6 +116,10 @@ Des valeurs faibles génèrent plus de superpixels ; des valeurs élevées en g�
         <translation>Ouvrir une image</translation>
     </message>
     <message>
+        <source>Save Image</source>
+        <translation>Enregistrer l'image</translation>
+    </message>
+    <message>
         <source>Images (*.png *.jpg *.jpeg *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.bmp)</translation>
     </message>

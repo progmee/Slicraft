@@ -291,6 +291,14 @@ SLICOutput SLIC::apply(const QImage& image) {
         return SLICOutput();
     }
 
+    // The k-means loop runs `iterations` times, so zero of them would leave
+    // every label at its initial -1 while isValide() still reported true --
+    // a result that passes every check downstream and segments nothing.
+    if (config.iterations == 0) {
+        qWarning() << "SLIC: zero iterations would leave every pixel unassigned.";
+        return SLICOutput();
+    }
+
     const int width = image.width();
     const int height = image.height();
 

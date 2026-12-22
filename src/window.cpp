@@ -16,6 +16,7 @@ Window::Window(QWidget *parent)
 
     connect(ui->actionSupportUs, &QAction::triggered, this, &Window::redirectToBrowser);
     connect(ui->actionOpenImage, &QAction::triggered, this, &Window::onActionOpenImage);
+    connect(ui->actionSave, &QAction::triggered, this, &Window::onActionSaveImage);
 
     connect(ui->actionEnglish, &QAction::triggered, this, [this]() {
         applyTranslation("en_US");
@@ -107,7 +108,39 @@ void Window::onActionOpenImage()
         return;
     }
 
+    rendered = image;
     ui->ImageViewer->renderImage(image);
+}
+
+void Window::onActionSaveImage()
+{
+    if (rendered.isNull()) {
+        qWarning() << "Cannot save: no image is loaded.";
+        return;
+    }
+
+    // The same filter string as the open dialog, deliberately: it is one
+    // translatable source string instead of two saying the same thing.
+    QString path = QFileDialog::getSaveFileName(
+        this,
+        tr("Save Image"),
+        QString(),
+        tr("Images (*.png *.jpg *.jpeg *.bmp)")
+        );
+
+    if (path.isEmpty()) {
+        return;
+    }
+
+    // QImage::save picks the format from the extension, so a name typed
+    // without one fails with nothing to explain why.
+    if (QFileInfo(path).suffix().isEmpty()) {
+        path += ".png";
+    }
+
+    if (!rendered.save(path)) {
+        qWarning() << "Failed to save image:" << path;
+    }
 }
 
 void Window::redirectToBrowser()
@@ -154,5 +187,6 @@ void Window::on_ApplyButton_clicked()
         result = drawBoundaries(output, result, boundaryColour);
     }
 
+    rendered = result;
     ui->ImageViewer->renderImage(result);
 }

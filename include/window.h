@@ -4,6 +4,7 @@
 #include <QMainWindow>
 #include <QActionGroup>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QImage>
@@ -25,6 +26,7 @@ class Window : public QMainWindow
 
 private slots:
     void onActionOpenImage();
+    void onActionSaveImage();
     void on_ApplyButton_clicked();
 public:
     Window(QWidget *parent = nullptr);
@@ -39,6 +41,12 @@ private:
     const QRgb boundaryColour = qRgb(255, 255, 255);
 
     QImage image;
+
+    // What the viewer is currently showing: the source after Open, the
+    // composed result after Apply. Saving writes this rather than `image`,
+    // so what lands on disk is what is on screen.
+    QImage rendered;
+
     SLIC slic;
     QTranslator translator;
     Theme theme;

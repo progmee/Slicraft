@@ -72,7 +72,6 @@ private slots:
     void applyRejectsUnusableInput();
     void applyLabelsEveryPixelWithinTheCenterCount();
     void applyIsDeterministic();
-    void applyWithoutIterationsAssignsNothing();
     void applyKeepsTwoColourBlocksApart();
 
     void drawBoundariesMarksTheSeamAndNothingElse();
@@ -215,21 +214,29 @@ void TestSlic::convertRGBtoLABIsRowMajor()
 void TestSlic::applyRejectsUnusableInput_data()
 {
     QTest::addColumn<QImage>("image");
+    QTest::addColumn<unsigned int>("iterations");
     QTest::addColumn<unsigned int>("spacing");
     QTest::addColumn<QString>("warning");
 
-    QTest::newRow("null image") << QImage() << 10u << QString();
+    QTest::newRow("null image") << QImage() << 1u << 10u << QString();
     QTest::newRow("zero spacing")
-        << solidImage(16, 16, qRgb(10, 20, 30)) << 0u
+        << solidImage(16, 16, qRgb(10, 20, 30)) << 1u << 0u
         << QStringLiteral("SLIC: spacing of 0 would place no centers.");
     QTest::newRow("spacing larger than the image")
-        << solidImage(8, 8, qRgb(10, 20, 30)) << 100u
+        << solidImage(8, 8, qRgb(10, 20, 30)) << 1u << 100u
         << QStringLiteral("SLIC: spacing is larger than the image; no centers placed.");
+
+    // Without this guard apply() returned an output that isValide() called
+    // true while every label was still -1.
+    QTest::newRow("zero iterations")
+        << solidImage(32, 32, qRgb(40, 50, 60)) << 0u << 10u
+        << QStringLiteral("SLIC: zero iterations would leave every pixel unassigned.");
 }
 
 void TestSlic::applyRejectsUnusableInput()
 {
     QFETCH(QImage, image);
+    QFETCH(unsigned int, iterations);
     QFETCH(unsigned int, spacing);
     QFETCH(QString, warning);
 
@@ -237,7 +244,7 @@ void TestSlic::applyRejectsUnusableInput()
         QTest::ignoreMessage(QtWarningMsg, qPrintable(warning));
     }
 
-    SLIC slic(SLICConfig(1, spacing, 10.0, false));
+    SLIC slic(SLICConfig(iterations, spacing, 10.0, false));
     const SLICOutput output = slic.apply(image);
 
     QVERIFY(!output.isValide());
@@ -293,22 +300,6 @@ void TestSlic::applyIsDeterministic()
 
     QVERIFY(first.isValide());
     QCOMPARE(first.labels, second.labels);
-}
-
-// Documents current behaviour rather than endorsing it: the k-means loop runs
-// `iterations` times, so zero of them leaves the label buffer at its -1 fill
-// while isValide() still reports true.
-void TestSlic::applyWithoutIterationsAssignsNothing()
-{
-    SLIC slic(SLICConfig(0, 10, 10.0, false));
-    const SLICOutput output = slic.apply(solidImage(32, 32, qRgb(40, 50, 60)));
-
-    QVERIFY(output.isValide());
-    QCOMPARE(output.labels.size(), size_t(32 * 32));
-
-    for (int label : output.labels) {
-        QCOMPARE(label, -1);
-    }
 }
 
 // With the colour term dominating, a cluster must not straddle a hard colour
