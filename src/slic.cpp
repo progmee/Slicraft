@@ -40,6 +40,73 @@ QImage drawBoundaries(const SLICOutput& output, const QImage& original, QRgb col
     return result;
 }
 
+QImage fillAverageColour(const SLICOutput& output, const QImage& original) {
+    const int width = output.width;
+    const int height = output.height;
+
+    if (!output.isValide() || original.isNull()
+        || original.width() != width || original.height() != height) {
+        qWarning() << "fillAverageColour: labels do not match the image.";
+        return original;
+    }
+
+    // Labels are center indices, so the count is the largest one seen plus
+    // one; kMeans can leave a center with no pixels at all.
+    int clusters = 0;
+
+    for (int label : output.labels) {
+        clusters = std::max(clusters, label + 1);
+    }
+
+    if (clusters == 0) {
+        return original;
+    }
+
+    std::vector<double> sumRed(clusters, 0.0);
+    std::vector<double> sumGreen(clusters, 0.0);
+    std::vector<double> sumBlue(clusters, 0.0);
+    std::vector<int> count(clusters, 0);
+
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            const int label = output.labels[y * width + x];
+
+            // A pixel no center reached keeps its original colour.
+            if (label < 0) {
+                continue;
+            }
+
+            const QRgb rgb = original.pixel(x, y);
+
+            sumRed[label] += qRed(rgb);
+            sumGreen[label] += qGreen(rgb);
+            sumBlue[label] += qBlue(rgb);
+
+            count[label]++;
+        }
+    }
+
+    QImage result = original.copy();
+
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            const int label = output.labels[y * width + x];
+
+            if (label < 0 || count[label] == 0) {
+                continue;
+            }
+
+            result.setPixel(x, y, qRgb(
+                static_cast<int>(sumRed[label] / count[label]),
+                static_cast<int>(sumGreen[label] / count[label]),
+                static_cast<int>(sumBlue[label] / count[label])
+                ));
+        }
+    }
+
+    return result;
+}
+
 double SLIC::distance(const Center& c1, const Center& c2) {
     double dl = c1.colour.l - c2.colour.l;
     double da = c1.colour.a - c2.colour.a;

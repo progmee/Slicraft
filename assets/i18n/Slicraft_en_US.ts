@@ -24,6 +24,14 @@
         <translation>Show boundaries</translation>
     </message>
     <message>
+        <source>Replace every superpixel with the mean colour of the pixels it covers.</source>
+        <translation>Replace every superpixel with the mean colour of the pixels it covers.</translation>
+    </message>
+    <message>
+        <source>Average colour</source>
+        <translation>Average colour</translation>
+    </message>
+    <message>
         <source>Number of refinement steps. Higher values produce more accurate superpixels but increase processing time.</source>
         <translation>Number of refinement steps. Higher values produce more accurate superpixels but increase processing time.</translation>
     </message>

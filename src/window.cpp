@@ -121,7 +121,8 @@ SLICConfig Window::getConfig()
         ui->IterationsBox->value(),
         ui->SpacingBox->value(),
         ui->CompactnessBox->value(),
-        ui->BoundariesBox->isChecked()
+        ui->BoundariesBox->isChecked(),
+        ui->AverageBox->isChecked()
         );
 
     return config;
@@ -139,10 +140,19 @@ void Window::on_ApplyButton_clicked()
 
     SLICOutput output = slic.apply(image);
 
-    if (!output.isValide() || !config.showBoundaries) return;
+    if (!output.isValide()) {
+        qWarning() << "SLIC produced no labels.";
+        return;
+    }
 
-    QRgb color = qRgb(0, 128, 0); // Color in black
-    QImage boundaries = drawBoundaries(output, image, color);
+    // The two display modes stack: flatten the superpixels first, then trace
+    // the boundaries over whatever came out. With neither checked the original
+    // is rendered back, which is how the user clears the overlay.
+    QImage result = config.fillAverage ? fillAverageColour(output, image) : image;
 
-    ui->ImageViewer->renderImage(boundaries);
+    if (config.showBoundaries) {
+        result = drawBoundaries(output, result, boundaryColour);
+    }
+
+    ui->ImageViewer->renderImage(result);
 }

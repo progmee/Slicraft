@@ -24,6 +24,14 @@
         <translation>Afficher les frontières</translation>
     </message>
     <message>
+        <source>Replace every superpixel with the mean colour of the pixels it covers.</source>
+        <translation>Remplace chaque superpixel par la couleur moyenne des pixels qu'il recouvre.</translation>
+    </message>
+    <message>
+        <source>Average colour</source>
+        <translation>Couleur moyenne</translation>
+    </message>
+    <message>
         <source>Number of refinement steps. Higher values produce more accurate superpixels but increase processing time.</source>
         <translation>Nombre d'étapes de raffinement. Des valeurs élevées produisent des superpixels plus précis mais augmentent le temps de traitement.</translation>
     </message>

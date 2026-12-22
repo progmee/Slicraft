@@ -8,14 +8,18 @@
 
 struct SLICConfig {
     SLICConfig() : showBoundaries(false),
+        fillAverage(false),
         compactness(0),
         iterations(0),
         spacing(0) {};
 
-    SLICConfig(unsigned int __iterations, unsigned int __spacing, double __compactness, bool __showBoundaries)
-        : showBoundaries(__showBoundaries), compactness(__compactness), iterations(__iterations), spacing(__spacing) {};
+    SLICConfig(unsigned int __iterations, unsigned int __spacing, double __compactness,
+               bool __showBoundaries, bool __fillAverage = false)
+        : showBoundaries(__showBoundaries), fillAverage(__fillAverage), compactness(__compactness),
+        iterations(__iterations), spacing(__spacing) {};
 
     bool showBoundaries;
+    bool fillAverage;
     double compactness;
     unsigned int iterations;
     unsigned int spacing;
@@ -66,7 +70,7 @@ struct SLICOutput {
     std::vector<int> labels;
     int height, width;
 
-    bool isValide() { return !labels.empty(); }
+    bool isValide() const { return !labels.empty(); }
 };
 
 class SLIC {
@@ -89,6 +93,12 @@ private:
 };
 
 QImage drawBoundaries(const SLICOutput& output, const QImage& original, QRgb colour);
+
+// Flattens every superpixel to the mean colour of the pixels it covers. Both
+// this and drawBoundaries return a new image and leave the original alone, so
+// the two compose: fill first, then trace the boundaries over the result.
+QImage fillAverageColour(const SLICOutput& output, const QImage& original);
+
 void convertRGBtoLAB(const QImage& image, std::vector<std::vector<LAB>>& output);
 
 #endif // SLIC_H

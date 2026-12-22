@@ -34,6 +34,10 @@ private:
     const QUrl url = QUrl("https://github.com/progmee/Slicraft");
     const QString translationsPath = ":/assets/i18n/Slicraft_";
 
+    // White reads against both a photograph and a flattened superpixel fill;
+    // a tinted colour only works against one of them.
+    const QRgb boundaryColour = qRgb(255, 255, 255);
+
     QImage image;
     SLIC slic;
     QTranslator translator;

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Slicraft** — Qt 6 desktop GUI for experimenting with SLIC (Simple Linear Iterative Clustering) superpixel segmentation: load an image, tune parameters in the side panel, apply, and view superpixel boundaries drawn over the original.
+**Slicraft** — Qt 6 desktop GUI for experimenting with SLIC (Simple Linear Iterative Clustering) superpixel segmentation: load an image, tune parameters in the side panel, apply, and view the result. Two display modes stack independently: boundaries traced over the picture, and every superpixel flattened to its mean colour.
 
 The app was previously called `SLIC_App`; the CMake project/target, the executable, the translation files (`assets/i18n/Slicraft_*.ts`) and the GitHub repo all use `Slicraft` now. `SLIC`/`SLICConfig`/`SLICOutput` in the source refer to the *algorithm*, not the app — do not rename those.
 
@@ -29,6 +29,8 @@ QT_QPA_PLATFORM=offscreen ./builds/linux/Slicraft   # drop the prefix under WSLg
 - **The aggregate profile at `/etc/profiles/per-user/progme` ships a broken `Qt6CoreToolsTargets.cmake`** — it points `Qt6::syncqt` at `libexec/syncqt`, which the symlink farm does not expose, so `find_package(Qt6)` sets `Qt6Core_FOUND` to FALSE. The environment also sets `CMAKE_PREFIX_PATH` to exactly that broken prefix, and it wins over anything the nixpkgs setup hooks contribute, so `shell.nix` overwrites the variable with the real qtbase and qttools store prefixes. Both are needed — qttools supplies `LinguistTools`. Nix interpolates the hashes, so nothing here goes stale on a Qt update.
 
 The build is warning-free; keep it that way.
+
+**`qWarning()` output is invisible by default here.** The nixpkgs Qt is built with journald support, so when stderr is not a terminal — any piped command — Qt routes messages to the journal instead and the run looks silent. Prefix `QT_FORCE_STDERR_LOGGING=1` whenever you need to see what the app is reporting; a run without it proves nothing about whether warnings fired.
 
 ### Windows target
 
@@ -84,12 +86,12 @@ Generated files that are gitignored and only exist after a build: `ui_window.h` 
 
 Three layers, deliberately separated — the algorithm has no Qt widget dependencies:
 
-- **`src/slic.{h,cpp}`** — pure algorithm. `SLIC::apply(QImage)` converts RGB→CIELAB (`convertRGBtoLAB`), seeds centers on a grid of `spacing` px (`initializeCenters`), then runs `kMeans` restricted to a `±spacing` window around each center. Returns `SLICOutput` (flat `labels` vector indexed `y*width + x`, plus dimensions). The free function `drawBoundaries(output, original, colour)` compares each pixel's label against its 4-neighbours in the flat vector and paints mismatches — it returns a new `QImage` and does not mutate the original.
+- **`src/slic.{h,cpp}`** — pure algorithm. `SLIC::apply(QImage)` converts RGB→CIELAB (`convertRGBtoLAB`), seeds centers on a grid of `spacing` px (`initializeCenters`), then runs `kMeans` restricted to a `±spacing` window around each center. Returns `SLICOutput` (flat `labels` vector indexed `y*width + x`, plus dimensions). Two free functions render an `SLICOutput`: `drawBoundaries(output, original, colour)` compares each pixel's label against its 4-neighbours in the flat vector and paints mismatches, and `fillAverageColour(output, original)` averages the RGB of every label and repaints each pixel with its cluster mean. Both return a new `QImage` and leave the original alone, which is what lets `Window` compose them — fill first, then trace boundaries over the filled result.
 - **`src/image.{h,cpp}`** — `ImageView`, a `QGraphicsView` subclass promoted inside `window.ui` (so it is constructed by `ui->setupUi`, not by `Window`). Owns its `QGraphicsScene`, implements multiplicative wheel-zoom (0.05–20×, anchored under the cursor via `AnchorUnderMouse`) and right/middle-button drag-to-pan via scrollbar offsets. `renderImage()` repopulates the scene, and keeps the current transform when the new image matches the previous size so that re-applying SLIC does not jump the viewport. `drawBackground()` paints the chequerboard in *viewport* coordinates, so the squares do not scale with the scene.
 - **`src/theme.{h,cpp}`** — `Theme` owns the application stylesheet. `ThemePalette` is a flat bag of colour tokens; `expand()` substitutes them into the QSS template (longest token name first, since `@accent` is a prefix of `@accentHover`). `Mode::System` follows `QStyleHints::colorScheme()` and stays connected to `colorSchemeChanged`; a session without an XDG appearance portal — WSLg included — reports `Unknown`, which resolves to dark. The choice persists in `QSettings` under `appearance/mode`, which is why `main.cpp` sets the organization and application name.
 - **`src/window.{h,cpp}`** — `Window` (`QMainWindow`) wires UI to the other three. `getConfig()` reads the spin boxes/checkbox into a `SLICConfig`; `on_ApplyButton_clicked()` (auto-connected by name) runs SLIC and renders. Menu actions are connected explicitly in the constructor. `syncTheme()` pushes canvas colours into `ImageView` and ticks the right Appearance action.
 
-`SLICConfig` (iterations, spacing, compactness, showBoundaries) is the single parameter object passed from UI → algorithm. Widget object names in `window.ui` (`ApplyButton`, `IterationsBox`, `SpacingBox`, `CompactnessBox`, `BoundariesBox`, `ImageViewer`) are load-bearing — renaming one breaks `getConfig()` or the auto-connected slot.
+`SLICConfig` (iterations, spacing, compactness, showBoundaries, fillAverage) is the single parameter object passed from UI → algorithm. Widget object names in `window.ui` (`ApplyButton`, `IterationsBox`, `SpacingBox`, `CompactnessBox`, `BoundariesBox`, `AverageBox`, `ImageViewer`, plus `ParamsWidget`/`PropertiesWidget`/`ParamsLabel`/`ParamsSubLabel`, which the stylesheet selects by id) are load-bearing — renaming one breaks `getConfig()`, the auto-connected slot, or the theme.
 
 ## Resources and i18n
 
@@ -103,7 +105,7 @@ All static assets live under `assets/`, split by kind: `assets/icons/`, `assets/
 
 Two styling rules worth preserving, both learned from the sheet this one replaced: never write a blanket `QWidget { background: ... }` (it repaints every internal sub-widget, including scroll-area viewports and spin-box line edits), and keep colours out of `window.ui` — an inline `<palette>` plus `autoFillBackground` beats the stylesheet and strands that widget in the old theme. Plain `QWidget` containers additionally need `setAttribute(Qt::WA_StyledBackground, true)` before QSS backgrounds apply to them at all; `Window`'s constructor does this for `ParamsWidget` and `PropertiesWidget`.
 
-Both `.ts` files cover all 26 translatable strings in the `Window` context and are hand-maintained — they carry no `<location>` annotations, since they were written without `lupdate`. Run `cmake --build build --target update_translations` to re-scan the sources and add them; `release_translations` (the `.qm` step) is the only translation target built by default, so a normal build will not rewrite the `.ts` files.
+Both `.ts` files cover all 28 translatable strings in the `Window` context and are hand-maintained — they carry no `<location>` annotations, since they were written without `lupdate`. Run `cmake --build build --target update_translations` to re-scan the sources and add them; `release_translations` (the `.qm` step) is the only translation target built by default, so a normal build will not rewrite the `.ts` files.
 
 When adding a user-visible string:
 

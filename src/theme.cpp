@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QFile>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStyleHints>
 
@@ -73,6 +74,14 @@ QString ThemePalette::expand(const QString& __sheet) const
     for (const QString& name : names) {
         sheet.replace(QLatin1Char('@') + name, map.value(name));
     }
+
+    // Dropped before the check below, because the comments in the template
+    // talk *about* the tokens and would otherwise trip it every time.
+    static const QRegularExpression comment(
+        QStringLiteral("/\\*.*?\\*/"),
+        QRegularExpression::DotMatchesEverythingOption);
+
+    sheet.remove(comment);
 
     if (sheet.contains(QLatin1Char('@'))) {
         qWarning() << "Theme: stylesheet still contains unexpanded tokens;"
