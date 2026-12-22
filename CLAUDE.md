@@ -14,21 +14,21 @@ CMake + Qt 6.5+ (`Core`, `Concurrent`, `Widgets`, `Svg`, `LinguistTools`). No te
 
 `Concurrent` drives the `parallelFor` helper in `slic.cpp`, which splits a row range into roughly four chunks per core and runs them on the global pool.
 
-`Svg` is a runtime dependency, not a source one: nothing includes a QtSvg header, but the stylesheet points `image:` properties at `.svg` resources and `QImageReader` can only decode those once the `qsvg` image-format plugin is loaded. Linking the module is what makes `windeployqt` bundle that plugin; on Linux `shell.nix` puts both plugin prefixes on `QT_PLUGIN_PATH`, because qtbase only searches its own store path and would never find qtsvg's.
+`Svg` is a runtime dependency, not a source one: nothing includes a QtSvg header, but the stylesheet points `image:` properties at `.svg` resources and `QImageReader` can only decode those once the `qsvg` image-format plugin is loaded. Linking the module is what makes `windeployqt` bundle that plugin. On Linux nothing extra is needed: nixpkgs ships qtsvg as its own derivation, but the user profile merges every module's `lib/qt-6/plugins` into one directory, and `QT_PLUGIN_PATH` from the NixOS config already points there.
 
 Build trees live under `builds/`, one directory per target platform, and the finished executable sits at the root of each (`builds/linux/Slicraft`). `builds/` is gitignored — binaries are published through GitHub Releases, not committed.
 
 ```bash
-nix-shell                                 # or: nix-shell --run '...'
 cmake --preset linux
 cmake --build --preset linux
 QT_QPA_PLATFORM=offscreen ./builds/linux/Slicraft   # drop the prefix under WSLg
 ```
 
-**Always build from inside `nix-shell`.** This machine is NixOS/WSL2 with Qt 6.11.1 and gcc 15.3 from home-manager, and a bare `cmake` fails on two environment quirks that `shell.nix` and `CMakePresets.json` exist to paper over:
+No dev shell is needed. This machine is NixOS/WSL2 with Qt 6.11.1 and gcc 15.3 from home-manager, and Qt resolves straight out of `/etc/profiles/per-user/progme`, which `CMAKE_PREFIX_PATH` already points at.
 
-- **`make` is not installed, `ninja` is** — the presets pin `Ninja`, so a bare `cmake -B ...` fails with `CMAKE_MAKE_PROGRAM is not set`.
-- **The aggregate profile at `/etc/profiles/per-user/progme` ships a broken `Qt6CoreToolsTargets.cmake`** — it points `Qt6::syncqt` at `libexec/syncqt`, which the symlink farm does not expose, so `find_package(Qt6)` sets `Qt6Core_FOUND` to FALSE. The environment also sets `CMAKE_PREFIX_PATH` to exactly that broken prefix, and it wins over anything the nixpkgs setup hooks contribute, so `shell.nix` overwrites the variable with the real qtbase and qttools store prefixes. Both are needed — qttools supplies `LinguistTools`. Nix interpolates the hashes, so nothing here goes stale on a Qt update.
+That only holds because `modules/core/profile-paths.nix` in `~/.nixos-config` adds `/include`, `/libexec`, `/mkspecs`, `/modules` and `/metatypes` to `environment.pathsToLink`. NixOS links none of those by default, and without them `find_package(Qt6)` finds the CMake config and then dies resolving `Qt6::syncqt` to a file the prefix never linked. The project used to carry a `shell.nix` that worked around it by overwriting `CMAKE_PREFIX_PATH` with raw store paths; if a bare `cmake` ever starts failing on `Qt6::syncqt` again, the profile regressed — fix it there rather than reintroducing a shell.
+
+Use `-G Ninja`, or the presets, if invoking CMake directly: `make` is not installed here, so the default generator fails with `CMAKE_MAKE_PROGRAM is not set`.
 
 The build is warning-free; keep it that way.
 

@@ -51,12 +51,22 @@ EOF
 
 echo "==> building"
 # cd onto a native path first: cmd.exe refuses a UNC working directory.
-( cd "$STAGE" && "$CMD" /c "$(to_backslash "$STAGE_WIN")\build.bat" ) | tr -d '\r' | tail -40
+# Keep the whole log: the build is meant to stay warning-free, and truncating
+# the output here would hide exactly the compiler diagnostics that prove it.
+BUILD_LOG="$(mktemp)"
+( cd "$STAGE" && "$CMD" /c "$(to_backslash "$STAGE_WIN")\build.bat" ) | tr -d '\r' | tee "$BUILD_LOG"
 
 if [ ! -f "$STAGE/builds/windows/Slicraft.exe" ]; then
     echo "ERROR: no Slicraft.exe produced" >&2
     exit 1
 fi
+
+if grep -qiE '^[^ ].*(warning|error):' "$BUILD_LOG"; then
+    echo
+    echo "WARNING: the compiler emitted diagnostics:" >&2
+    grep -iE '(warning|error):' "$BUILD_LOG" >&2
+fi
+rm -f "$BUILD_LOG"
 
 echo "==> collecting into builds/windows"
 rm -rf "$REPO/builds/windows"

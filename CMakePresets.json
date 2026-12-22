@@ -9,7 +9,7 @@
     {
       "name": "linux",
       "displayName": "Linux (native)",
-      "description": "Native release build. Run inside `nix-shell` so Qt is on CMAKE_PREFIX_PATH.",
+      "description": "Native release build. Qt is picked up from CMAKE_PREFIX_PATH.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/builds/linux",
       "cacheVariables": {
@@ -19,13 +19,12 @@
     {
       "name": "windows",
       "displayName": "Windows (Qt for Windows, MinGW)",
-      "description": "Run with the Windows cmake.exe from PowerShell. Needs QT_WIN_ROOT and MINGW_ROOT set; see CLAUDE.md.",
+      "description": "Driven by scripts/build-windows.sh, which supplies QT_WIN_ROOT and MINGW_ROOT. See CLAUDE.md before running this by hand.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/builds/windows",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_PREFIX_PATH": "$env{QT_WIN_ROOT}",
-        "CMAKE_C_COMPILER": "$env{MINGW_ROOT}/bin/gcc.exe",
         "CMAKE_CXX_COMPILER": "$env{MINGW_ROOT}/bin/g++.exe"
       }
     }
